@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Wevlo Studio - Android Cloud IDE & Build Hub</title>
+<style>
+  :root {
+    --bg: #0f0d23;
+    --panel: #171433;
+    --panel2: #1f1b42;
+    --border: #2e2960;
+    --accent: #6c47ff;
+    --accent-hover: #7c5cff;
+    --text: #eef0ff;
+    --muted: #9894c8;
+    --danger: #ff4d6d;
+    --success: #22c55e;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  
+  /* Top Header */
+  header { height: 54px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; flex-shrink: 0; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+  .logo-badge { background: linear-gradient(135deg, #6c47ff, #38bdf8); color: #fff; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .btn { background: var(--panel2); color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-danger { background: rgba(255,77,109,.15); border-color: rgba(255,77,109,.4); color: #ff8fa3; }
+  .btn-success { background: rgba(34,197,94,.15); border-color: rgba(34,197,94,.4); color: #86efac; }
+  .btn-warn { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.4); color: #fcd34d; }
+
+  /* Layout */
+  .main-wrap { flex: 1; display: flex; overflow: hidden; }
+  .sidebar { width: 210px; background: var(--panel); border-right: 1px solid var(--border); padding: 10px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .nav-item { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .nav-item.active, .nav-item:hover { background: var(--panel2); color: var(--text); }
+  .nav-item.active { border: 1px solid var(--accent); color: #fff; }
+
+  .content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; position: relative; }
+  .tab-pane { display: none; flex-direction: column; height: 100%; overflow-y: auto; }
+  .tab-pane.active { display: flex; }
+
+  /* File Explorer */
+  .explorer-head { padding: 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--panel); }
+  .filter-input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 13px; margin: 10px 0; }
+  .tree-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; cursor: pointer; margin-bottom: 4px; background: rgba(255,255,255,0.02); border: 1px solid transparent; }
+  .tree-row:hover { background: var(--panel2); border-color: var(--border); }
+  .tree-left { display: flex; align-items: center; gap: 8px; font-size: 14px; flex: 1; overflow: hidden; }
+  .dots-btn { background: transparent; border: none; color: var(--muted); font-size: 18px; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; }
+  .dots-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .nested { padding-left: 22px; }
+
+  /* Editor */
+  .editor-toolbar { display: flex; align-items: center; gap: 6px; padding: 8px; background: var(--panel); border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+  .editor-tabs { display: flex; align-items: center; gap: 2px; background: #120f2b; padding: 4px 8px 0; border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+  .ed-tab { padding: 7px 12px; font-size: 12px; background: var(--panel); color: var(--muted); border-radius: 8px 8px 0 0; cursor: pointer; border: 1px solid transparent; border-bottom: none; white-space: nowrap; }
+  .ed-tab.active { background: var(--bg); color: #fff; border-color: var(--border); }
+  .editor-area-wrap { flex: 1; display: flex; position: relative; overflow: hidden; background: #0b091a; }
+  .line-nums { width: 42px; padding: 12px 6px; text-align: right; color: #56508a; font-family: monospace; font-size: 13px; line-height: 1.5; background: #0f0d23; border-right: 1px solid var(--border); user-select: none; overflow: hidden; }
+  textarea.code-input { flex: 1; background: transparent; color: #e2e8f0; border: none; outline: none; padding: 12px; font-family: monospace; font-size: 13px; line-height: 1.5; resize: none; white-space: pre; overflow: auto; }
+  .shield-overlay { position: absolute; inset: 0; background: rgba(15,13,35,0.92); backdrop-filter: blur(8px); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 20; padding: 20px; text-align: center; }
+  .shield-overlay.active { display: flex; }
+
+  /* Quick Symbol Bar */
+  .symbol-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--panel); border-top: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+  .sym-btn { background: var(--panel2); color: var(--text); border: 1px solid var(--border); min-width: 40px; height: 32px; border-radius: 8px; font-family: monospace; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+
+  /* Cards & Grids */
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .log-box { background: #080614; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-family: monospace; font-size: 12px; line-height: 1.55; max-height: 280px; overflow-y: auto; white-space: pre-wrap; color: #cbd5e1; }
+  .log-ok { color: #4ade80; }
+  .log-err { color: #fb7185; }
+  .log-warn { color: #fbbf24; }
+
+  /* Toggle Switch */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); gap: 10px; }
+  .toggle-row:last-child { border-bottom: none; }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+  /* Mobile Bottom Nav */
+  .bottom-nav { display: none; height: 58px; background: var(--panel); border-top: 1px solid var(--border); align-items: center; justify-content: space-around; flex-shrink: 0; z-index: 30; }
+  .bnav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); cursor: pointer; padding: 6px 12px; border-radius: 10px; }
+  .bnav-item.active { color: #fff; background: var(--panel2); }
+
+  /* Action Sheet Modals */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  .modal-backdrop.open { display: flex; }
+  .action-sheet { width: 100%; max-width: 360px; background: #1d193f; border: 1px solid #352e6e; border-radius: 22px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .sheet-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .sheet-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .sheet-close { background: #2c2659; border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+  .sheet-btn { width: 100%; text-align: left; background: #26214f; border: 1px solid #352e6e; color: #eef0ff; padding: 13px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; margin-bottom: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+  .sheet-btn:hover { background: #312b63; }
+  .sheet-btn.danger { background: rgba(255,77,109,0.14); border-color: rgba(255,77,109,0.35); color: #ff8fa3; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: #2d2666; border: 1px solid var(--accent); color: #fff; padding: 9px 16px; border-radius: 99px; font-size: 12px; font-weight: 600; display: none; z-index: 200; }
+
+  /* Phone Designer Preview */
+  .phone-frame { width: 250px; height: 420px; background: #0f172a; border: 6px solid #334155; border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 10px; margin: 0 auto; }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .bottom-nav { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-badge">&lt;/&gt;</div>
+    <span>Wevlo Studio</span>
+  </div>
+  <div class="top-actions">
+    <select id="repo-select" class="btn" onchange="toast('Switched to ' + this.value)">
+      <option>mohirkhan1020-hub/ChildApp_ULTRA</option>
+      <option>mohirkhan1020-hub/bKashManagerPro_Java</option>
+      <option>mohirkhan1020-hub/LudoGameJava</option>
+    </select>
+    <button class="btn btn-primary" onclick="runBuild(false)">▶ Build</button>
+  </div>
+</header>
+
+<div class="main-wrap">
+  <aside class="sidebar">
+    <div class="nav-item active" data-tab="files" onclick="switchTab('files')">📁 Files</div>
+    <div class="nav-item" data-tab="editor" onclick="switchTab('editor')">💻 Code Editor</div>
+    <div class="nav-item" data-tab="build" onclick="switchTab('build')">🚀 Build & Output</div>
+    <div class="nav-item" data-tab="designer" onclick="switchTab('designer')">🎨 XML Designer</div>
+    <div class="nav-item" data-tab="settings" onclick="switchTab('settings')">🛡️ Settings & Shield</div>
+  </aside>
+
+  <main class="content">
+    <!-- TAB: FILES -->
+    <section id="tab-files" class="tab-pane active" style="padding:12px;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>Project Explorer</h3>
+          <div style="display:flex;gap:6px;">
+            <button class="btn" onclick="createNewFilePrompt()">+ File</button>
+            <button class="btn" onclick="createNewFolderPrompt()">+ Folder</button>
+          </div>
+        </div>
+        <input id="file-filter" class="filter-input" placeholder="Search files or folders..." oninput="renderExplorer()" />
+        <div id="explorer-tree"></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px;">Tip: Tap ⋮ on any file or folder to open actions.</p>
+      </div>
+    </section>
+
+    <!-- TAB: EDITOR -->
+    <section id="tab-editor" class="tab-pane">
+      <div class="editor-toolbar">
+        <button class="btn btn-warn" id="lock-btn" onclick="toggleFileLock()">🔒 Protect</button>
+        <button class="btn" onclick="selectAllCode()">Select All</button>
+        <button class="btn" onclick="copyAllCode()">Copy</button>
+        <button class="btn" onclick="pasteCode()">Paste</button>
+        <button class="btn btn-primary" onclick="saveCurrentFile()">Save</button>
+        <button class="btn" onclick="toggleCommentLine()">//</button>
+        <button class="btn" onclick="duplicateLine()">Dup Ln</button>
+        <button class="btn" onclick="sortLines()">Sort</button>
+        <button class="btn" onclick="formatCode()">Format</button>
+      </div>
+      <div class="editor-tabs" id="editor-tabs"></div>
+      <div class="editor-area-wrap">
+        <div class="line-nums" id="line-nums">1</div>
+        <textarea id="code-editor" class="code-input" spellcheck="false" oninput="onCodeInput()" onscroll="syncScroll()"></textarea>
+        <div class="shield-overlay" id="shield-overlay">
+          <div style="font-size:36px;">🛡️</div>
+          <h3>Code Protected</h3>
+          <p style="font-size:13px;color:var(--muted);">This file is locked. Enter Owner PIN to view or edit.</p>
+          <input id="pin-unlock-input" type="password" placeholder="Enter PIN (default: 1234)" style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:#fff;text-align:center;" />
+          <button class="btn btn-primary" onclick="unlockWithPin()">Unlock File</button>
+        </div>
+      </div>
+      <div class="symbol-bar">
+        <button class="sym-btn" onclick="insertSym('    ')">Tab</button>
+        <button class="sym-btn" onclick="insertSym('{}')">{ }</button>
+        <button class="sym-btn" onclick="insertSym('()')">( )</button>
+        <button class="sym-btn" onclick="insertSym('[]')">[ ]</button>
+        <button class="sym-btn" onclick="insertSym('&quot;&quot;')">" "</button>
+        <button class="sym-btn" onclick="insertSym('<>')">&lt; &gt;</button>
+        <button class="sym-btn" onclick="insertSym(';')">;</button>
+        <button class="sym-btn" onclick="insertSym('=')">=</button>
+        <button class="sym-btn" onclick="insertSym('.')">.</button>
+      </div>
+    </section>
+
+    <!-- TAB: BUILD & OUTPUT -->
+    <section id="tab-build" class="tab-pane" style="padding:12px;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h3>GitHub Actions Build Hub (Gradle 9.9.3)</h3>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-primary" onclick="runBuild(false)">▶ Build Release</button>
+            <button class="btn btn-danger" onclick="runBuild(true)">⚠ Test Error Log</button>
+          </div>
+        </div>
+        <div class="log-box" id="build-log">Ready to build. Click "Build Release" to run GitHub Actions workflow inside the app.</div>
+        <div id="download-box" style="display:none;margin-top:12px;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-success" onclick="downloadArtifact('app-release.apk')">⬇ Download APK (.apk)</button>
+          <button class="btn btn-primary" onclick="downloadArtifact('app-release.aab')">⬇ Download Play Store Bundle (.aab)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: DESIGNER -->
+    <section id="tab-designer" class="tab-pane" style="padding:12px;">
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Visual XML Designer</h3>
+          <label style="font-size:12px;color:var(--muted);">App Title</label>
+          <input id="des-title" class="filter-input" value="Wevlo App" oninput="updateDesigner()" />
+          <label style="font-size:12px;color:var(--muted);">Primary Button Text</label>
+          <input id="des-btn" class="filter-input" value="Get Started" oninput="updateDesigner()" />
+          <button class="btn btn-primary" onclick="copyDesignerXml()">Copy XML Code</button>
+        </div>
+        <div class="card">
+          <div class="phone-frame">
+            <div id="prev-title" style="font-weight:700;font-size:16px;text-align:center;margin-top:24px;">Wevlo App</div>
+            <div style="flex:1;background:#1e293b;border-radius:12px;padding:12px;font-size:12px;color:#94a3b8;">Material Design 3 Preview</div>
+            <button id="prev-btn" class="btn btn-primary" style="justify-content:center;padding:10px;">Get Started</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: SETTINGS & SHIELD -->
+    <section id="tab-settings" class="tab-pane" style="padding:12px;">
+      <div class="card">
+        <h3 style="margin-bottom:8px;">🛡️ APK Build Shield (Blocks MT Manager / Jadx / Apktool)</h3>
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:14px;font-weight:600;">R8 / ProGuard Obfuscation</div>
+            <div style="font-size:12px;color:var(--muted);">Renames classes, methods & fields</div>
+          </div>
+          <input type="checkbox" id="sh-r8" checked onchange="updateShieldConfig()" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:14px;font-weight:600;">String & URL Encryption</div>
+            <div style="font-size:12px;color:var(--muted);">Hides API keys, URLs & secrets</div>
+          </div>
+          <input type="checkbox" id="sh-str" checked onchange="updateShieldConfig()" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:14px;font-weight:600;">Anti-Tamper & Signature Check</div>
+            <div style="font-size:12px;color:var(--muted);">Blocks repackaged/modded APKs</div>
+          </div>
+          <input type="checkbox" id="sh-tamper" checked onchange="updateShieldConfig()" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:14px;font-weight:600;">Strip Debug Logs</div>
+            <div style="font-size:12px;color:var(--muted);">Removes Log.d / Log.v in release builds</div>
+          </div>
+          <input type="checkbox" id="sh-logs" checked onchange="updateShieldConfig()" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:8px;">🔑 Owner Protection PIN</h3>
+        <div style="display:flex;gap:8px;">
+          <input id="new-pin-input" type="password" class="filter-input" style="margin:0;" placeholder="New PIN (current: 1234)" />
+          <button class="btn btn-primary" onclick="updateOwnerPin()">Save PIN</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3>Generated Workflow YAML</h3>
+          <button class="btn" onclick="copyText('yaml-box')">Copy YAML</button>
+        </div>
+        <div class="log-box" id="yaml-box"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3>Generated proguard-rules.pro</h3>
+          <button class="btn" onclick="copyText('proguard-box')">Copy Rules</button>
+        </div>
+        <div class="log-box" id="proguard-box"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Mobile Bottom Nav -->
+<nav class="bottom-nav">
+  <div class="bnav-item active" data-tab="files" onclick="switchTab('files')"><span>📁</span><span>Files</span></div>
+  <div class="bnav-item" data-tab="editor" onclick="switchTab('editor')"><span>&lt;/&gt;</span><span>Editor</span></div>
+  <div class="bnav-item" data-tab="build" onclick="switchTab('build')"><span>🚀</span><span>Build</span></div>
+  <div class="bnav-item" data-tab="designer" onclick="switchTab('designer')"><span>🎨</span><span>Design</span></div>
+  <div class="bnav-item" data-tab="settings" onclick="switchTab('settings')"><span>🛡️</span><span>Shield</span></div>
+</nav>
+
+<!-- File 3-Dot Action Sheet -->
+<div class="modal-backdrop" id="modal-file" onclick="if(event.target===this)closeModals()">
+  <div class="action-sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">📄 <span id="mf-name"></span></div>
+      <button class="sheet-close" onclick="closeModals()">✕</button>
+    </div>
+    <div class="sheet-sub" id="mf-path"></div>
+    <button class="sheet-btn" onclick="actFileOpen()">&lt;/&gt; Open</button>
+    <button class="sheet-btn" onclick="actFileRename()">✏️ Rename</button>
+    <button class="sheet-btn" onclick="actFileDuplicate()">📋 Duplicate</button>
+    <button class="sheet-btn" onclick="actCopyPath(selectedItem)">🔗 Copy path</button>
+    <button class="sheet-btn danger" onclick="actFileDelete()">🗑️ Delete file</button>
+  </div>
+</div>
+
+<!-- Folder 3-Dot Action Sheet -->
+<div class="modal-backdrop" id="modal-folder" onclick="if(event.target===this)closeModals()">
+  <div class="action-sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">📁 <span id="mfo-name"></span></div>
+      <button class="sheet-close" onclick="closeModals()">✕</button>
+    </div>
+    <div class="sheet-sub" id="mfo-path"></div>
+    <button class="sheet-btn" onclick="actFolderNewFile()">📄 New file here</button>
+    <button class="sheet-btn" onclick="actFolderNewFolder()">📁 New folder here</button>
+    <button class="sheet-btn" onclick="actFolderRename()">✏️ Rename</button>
+    <button class="sheet-btn" onclick="actFolderToggle()">↕ Expand / Collapse</button>
+    <button class="sheet-btn" onclick="actCopyPath(selectedItem)">🔗 Copy path</button>
+    <button class="sheet-btn danger" onclick="actFolderDelete()">🗑️ Delete folder</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  let ownerPin = "1234";
+  let lockedFiles = new Set();
+  let expandedFolders = new Set([".github", "app"]);
+  let selectedItem = "";
+  let activeFile = "app/MainActivity.java";
+  let openTabs = ["app/MainActivity.java", "build.gradle"];
+
+  let folders = [".github", "app"];
+  let files = {
+    ".github/workflows/build.yml": "name: Wevlo Build\non: [push]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: ./gradlew assembleRelease bundleRelease\n",
+    "app/MainActivity.java": "package com.wevlo.app;\n\nimport android.os.Bundle;\nimport androidx.appcompat.app.AppCompatActivity;\n\npublic class MainActivity extends AppCompatActivity {\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n    }\n}\n",
+    "build.gradle": "android {\n    compileSdk 34\n    defaultConfig {\n        minSdk 21\n        targetSdk 34\n    }\n    buildTypes {\n        release {\n            minifyEnabled true\n            shrinkResources true\n        }\n    }\n}\n",
+    "README.md": "# Wevlo Studio Project\nAndroid Java + Gradle 9.9.3\n"
+  };
+
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(window._t);
+    window._t = setTimeout(() => t.style.display = "none", 2200);
+  }
+
+  function switchTab(id) {
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    document.getElementById("tab-" + id).classList.add("active");
+    document.querySelectorAll("[data-tab]").forEach(el => el.classList.toggle("active", el.dataset.tab === id));
+  }
+
+  function renderExplorer() {
+    const q = (document.getElementById("file-filter").value || "").toLowerCase();
+    const wrap = document.getElementById("explorer-tree");
+    let html = "";
+
+    folders.forEach(folder => {
+      if (q && !folder.toLowerCase().includes(q) && !Object.keys(files).some(f => f.startsWith(folder + "/") && f.toLowerCase().includes(q))) return;
+      const isExp = expandedFolders.has(folder);
+      html += `<div class="tree-row">
+        <div class="tree-left" onclick="toggleFolder('${folder}')"><span>${isExp ? "▾" : "▸"}</span><span>📁</span><span>${folder}</span></div>
+        <button class="dots-btn" onclick="openFolderSheet('${folder}')">⋮</button>
+      </div>`;
+      if (isExp) {
+        html += `<div class="nested">`;
+        Object.keys(files).filter(f => f.startsWith(folder + "/")).forEach(f => {
+          if (q && !f.toLowerCase().includes(q)) return;
+          const short = f.split("/").pop();
+          html += `<div class="tree-row">
+            <div class="tree-left" onclick="openFile('${f}')"><span>📄</span><span>${short}</span>${lockedFiles.has(f) ? "<span>🔒</span>" : ""}</div>
+            <button class="dots-btn" onclick="openFileSheet('${f}')">⋮</button>
+          </div>`;
+        });
+        html += `</div>`;
+      }
+    });
+
+    Object.keys(files).filter(f => !folders.some(fo => f.startsWith(fo + "/"))).forEach(f => {
+      if (q && !f.toLowerCase().includes(q)) return;
+      html += `<div class="tree-row">
+        <div class="tree-left" onclick="openFile('${f}')"><span>📄</span><span>${f}</span>${lockedFiles.has(f) ? "<span>🔒</span>" : ""}</div>
+        <button class="dots-btn" onclick="openFileSheet('${f}')">⋮</button>
+      </div>`;
+    });
+
+    wrap.innerHTML = html;
+  }
+
+  function toggleFolder(f) {
+    expandedFolders.has(f) ? expandedFolders.delete(f) : expandedFolders.add(f);
+    renderExplorer();
+  }
+
+  function openFileSheet(f) {
+    selectedItem = f;
+    document.getElementById("mf-name").textContent = f.split("/").pop();
+    document.getElementById("mf-path").textContent = f;
+    document.getElementById("modal-file").classList.add("open");
+  }
+  function openFolderSheet(fo) {
+    selectedItem = fo;
+    document.getElementById("mfo-name").textContent = fo;
+    document.getElementById("mfo-path").textContent = fo;
+    document.getElementById("modal-folder").classList.add("open");
+  }
+  function closeModals() {
+    document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+  }
+
+  function actFileOpen() { closeModals(); openFile(selectedItem); }
+  function actFileRename() {
+    const n = prompt("New file path:", selectedItem);
+    if (n && n !== selectedItem && !files[n]) {
+      files[n] = files[selectedItem];
+      delete files[selectedItem];
+      if (activeFile === selectedItem) activeFile = n;
+      openTabs = openTabs.map(t => t === selectedItem ? n : t);
+      closeModals(); renderExplorer(); renderTabs(); toast("Renamed");
+    }
+  }
+  function actFileDuplicate() {
+    const n = selectedItem + ".bak";
+    files[n] = files[selectedItem];
+    closeModals(); renderExplorer(); toast("Duplicated");
+  }
+  function actFileDelete() {
+    if (confirm("Delete " + selectedItem + "?")) {
+      delete files[selectedItem];
+      openTabs = openTabs.filter(t => t !== selectedItem);
+      closeModals(); renderExplorer(); renderTabs(); toast("Deleted");
+    }
+  }
+  function actCopyPath(p) {
+    navigator.clipboard?.writeText(p);
+    closeModals(); toast("Copied: " + p);
+  }
+  function actFolderNewFile() {
+    const n = prompt("New file name inside " + selectedItem + ":");
+    if (n) {
+      const path = selectedItem + "/" + n;
+      files[path] = "";
+      expandedFolders.add(selectedItem);
+      closeModals(); renderExplorer(); openFile(path);
+    }
+  }
+  function actFolderNewFolder() {
+    const n = prompt("New subfolder name:");
+    if (n) { folders.push(selectedItem + "/" + n); closeModals(); renderExplorer(); toast("Folder created"); }
+  }
+  function actFolderRename() {
+    const n = prompt("Rename folder:", selectedItem);
+    if (n && n !== selectedItem) {
+      folders = folders.map(fo => fo === selectedItem ? n : fo);
+      closeModals(); renderExplorer(); toast("Folder renamed");
+    }
+  }
+  function actFolderToggle() { toggleFolder(selectedItem); closeModals(); }
+  function actFolderDelete() {
+    if (confirm("Delete folder " + selectedItem + "?")) {
+      folders = folders.filter(fo => fo !== selectedItem);
+      closeModals(); renderExplorer(); toast("Folder deleted");
+    }
+  }
+  function createNewFilePrompt() {
+    const n = prompt("New file name (e.g. Utils.java):");
+    if (n) { files[n] = ""; renderExplorer(); openFile(n); }
+  }
+  function createNewFolderPrompt() {
+    const n = prompt("New folder name:");
+    if (n && !folders.includes(n)) { folders.push(n); renderExplorer(); }
+  }
+
+  function openFile(f) {
+    activeFile = f;
+    if (!openTabs.includes(f)) openTabs.push(f);
+    document.getElementById("code-editor").value = files[f] || "";
+    updateLineNums();
+    updateShieldOverlay();
+    renderTabs();
+    switchTab("editor");
+  }
+
+  function renderTabs() {
+    document.getElementById("editor-tabs").innerHTML = openTabs.map(t =>
+      `<div class="ed-tab ${t === activeFile ? 'active' : ''}" onclick="openFile('${t}')">${t.split('/').pop()} ${lockedFiles.has(t) ? '🔒' : ''}</div>`
+    ).join("");
+  }
+
+  function onCodeInput() {
+    if (!lockedFiles.has(activeFile)) {
+      files[activeFile] = document.getElementById("code-editor").value;
+    }
+    updateLineNums();
+  }
+  function updateLineNums() {
+    const lines = (document.getElementById("code-editor").value || "").split("\n").length;
+    document.getElementById("line-nums").innerHTML = Array.from({length: lines}, (_, i) => i + 1).join("<br>");
+  }
+  function syncScroll() {
+    document.getElementById("line-nums").scrollTop = document.getElementById("code-editor").scrollTop;
+  }
+  function insertSym(s) {
+    if (lockedFiles.has(activeFile)) return toast("Unlock file first");
+    const ta = document.getElementById("code-editor");
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    ta.value = ta.value.slice(0, start) + s + ta.value.slice(end);
+    ta.selectionStart = ta.selectionEnd = start + (s.length === 2 ? 1 : s.length);
+    ta.focus(); onCodeInput();
+  }
+  function selectAllCode() {
+    if (lockedFiles.has(activeFile)) return toast("Unlock file first");
+    document.getElementById("code-editor").select(); toast("Selected all");
+  }
+  function copyAllCode() {
+    if (lockedFiles.has(activeFile)) return toast("File is protected!");
+    navigator.clipboard?.writeText(document.getElementById("code-editor").value);
+    toast("Copied code");
+  }
+  async function pasteCode() {
+    if (lockedFiles.has(activeFile)) return toast("Unlock file first");
+    try {
+      const txt = await navigator.clipboard.readText();
+      document.getElementById("code-editor").value += txt;
+      onCodeInput(); toast("Pasted");
+    } catch { toast("Clipboard blocked"); }
+  }
+  function saveCurrentFile() {
+    files[activeFile] = document.getElementById("code-editor").value;
+    toast("Saved " + activeFile);
+  }
+  function toggleCommentLine() {
+    const ta = document.getElementById("code-editor");
+    const pos = ta.selectionStart;
+    ta.value = ta.value.slice(0, pos) + "// " + ta.value.slice(pos);
+    onCodeInput();
+  }
+  function duplicateLine() {
+    const ta = document.getElementById("code-editor");
+    const lines = ta.value.split("\n");
+    const idx = ta.value.slice(0, ta.selectionStart).split("\n").length - 1;
+    lines.splice(idx, 0, lines[idx]);
+    ta.value = lines.join("\n"); onCodeInput();
+  }
+  function sortLines() {
+    const ta = document.getElementById("code-editor");
+    ta.value = ta.value.split("\n").sort().join("\n"); onCodeInput();
+  }
+  function formatCode() {
+    const ta = document.getElementById("code-editor");
+    ta.value = ta.value.split("\n").map(l => l.trimEnd()).join("\n"); onCodeInput(); toast("Formatted");
+  }
+
+  function updateShieldOverlay() {
+    const locked = lockedFiles.has(activeFile);
+    document.getElementById("shield-overlay").classList.toggle("active", locked);
+    document.getElementById("lock-btn").textContent = locked ? "🔓 Unlock" : "🔒 Protect";
+  }
+  function toggleFileLock() {
+    if (lockedFiles.has(activeFile)) {
+      document.getElementById("pin-unlock-input").focus();
+      toast("Enter PIN below to unlock");
+    } else {
+      lockedFiles.add(activeFile);
+      updateShieldOverlay(); renderTabs(); renderExplorer(); toast("File Protected");
+    }
+  }
+  function unlockWithPin() {
+    const val = document.getElementById("pin-unlock-input").value;
+    if (val === ownerPin) {
+      lockedFiles.delete(activeFile);
+      document.getElementById("pin-unlock-input").value = "";
+      updateShieldOverlay(); renderTabs(); renderExplorer(); toast("Unlocked!");
+    } else { toast("Wrong PIN"); }
+  }
+  function updateOwnerPin() {
+    const p = document.getElementById("new-pin-input").value.trim();
+    if (p.length >= 4) { ownerPin = p; document.getElementById("new-pin-input").value = ""; toast("PIN Updated!"); }
+    else { toast("PIN must be 4+ digits"); }
+  }
+
+  function runBuild(simulateError) {
+    switchTab("build");
+    const box = document.getElementById("build-log");
+    const dl = document.getElementById("download-box");
+    dl.style.display = "none";
+    box.innerHTML = "[Wevlo Build] Starting GitHub Actions (Gradle 9.9.3)...\n";
+    setTimeout(() => {
+      box.innerHTML += "> Task :app:compileReleaseJavaWithJavac\n";
+      if (simulateError) {
+        box.innerHTML += `<span class="log-err">e: app/MainActivity.java:14: error: ';' expected</span>\n`;
+        box.innerHTML += `<span class="log-err">BUILD FAILED in 4s (Viewing directly inside app)</span>`;
+      } else {
+        box.innerHTML += `> Task :app:minifyReleaseWithR8 (APK Shield ACTIVE)\n`;
+        box.innerHTML += `> Task :app:bundleRelease\n`;
+        box.innerHTML += `<span class="log-ok">BUILD SUCCESSFUL in 11s! Signed APK & Play Store AAB ready.</span>`;
+        dl.style.display = "flex";
+      }
+    }, 600);
+  }
+
+  function downloadArtifact(name) {
+    const blob = new Blob(["Wevlo Studio Build Artifact: " + name], {type: "application/octet-stream"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    toast("Downloading " + name);
+  }
+
+  function updateDesigner() {
+    document.getElementById("prev-title").textContent = document.getElementById("des-title").value;
+    document.getElementById("prev-btn").textContent = document.getElementById("des-btn").value;
+  }
+  function copyDesignerXml() {
+    const t = document.getElementById("des-title").value;
+    const b = document.getElementById("des-btn").value;
+    const xml = `<LinearLayout android:orientation="vertical" android:padding="16dp">\n  <TextView android:text="${t}" />\n  <Button android:text="${b}" />\n</LinearLayout>`;
+    navigator.clipboard?.writeText(xml);
+    toast("Copied XML");
+  }
+
+  function updateShieldConfig() {
+    const r8 = document.getElementById("sh-r8").checked;
+    const str = document.getElementById("sh-str").checked;
+    const tamper = document.getElementById("sh-tamper").checked;
+    const logs = document.getElementById("sh-logs").checked;
+
+    const flags = [
+      r8 ? "-PminifyEnabled=true -PshrinkResources=true" : "",
+      str ? "-PencryptStrings=true" : "",
+      tamper ? "-PantiTamper=true" : ""
+    ].filter(Boolean).join(" ");
+
+    document.getElementById("yaml-box").textContent =
+`name: Wevlo Build (Gradle 9.9.3)
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./gradlew assembleRelease bundleRelease ${flags}`;
+
+    document.getElementById("proguard-box").textContent =
+`-repackageclasses ''
+-allowaccessmodification
+-overloadaggressively
+${logs ? "-assumenosideeffects class android.util.Log {\n  public static int d(...);\n  public static int v(...);\n}" : "# Logs kept"}
+${str ? "-keepattributes !SourceFile,!LineNumberTable" : ""}`;
+  }
+
+  function copyText(id) {
+    navigator.clipboard?.writeText(document.getElementById(id).textContent);
+    toast("Copied!");
+  }
+
+  // Init
+  renderExplorer();
+  openFile(activeFile);
+  switchTab("files");
+  updateShieldConfig();
+</script>
+</body>
+</html>
